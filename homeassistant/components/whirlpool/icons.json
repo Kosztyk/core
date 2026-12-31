@@ -18,6 +18,9 @@
       }
     },
     "switch": {
+      "display": {
+        "default": "mdi:monitor"
+      },
       "eco": {
         "default": "mdi:leaf"
       },

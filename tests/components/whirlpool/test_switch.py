@@ -22,6 +22,7 @@ from homeassistant.helpers import entity_registry as er
 
 from . import init_integration, snapshot_whirlpool_entities, trigger_attr_callback
 
+DISPLAY = "switch.aircon_said1_display"
 TURBO = "switch.aircon_said1_turbo_mode"
 ECO = "switch.aircon_said1_eco_mode"
 QUIET = "switch.aircon_said1_quiet_mode"
@@ -29,13 +30,15 @@ QUIET = "switch.aircon_said1_quiet_mode"
 
 @pytest.fixture
 def aircon(mock_aircon1_api: MagicMock) -> MagicMock:
-    """Return an AC with three mode switches and an unrelated control."""
+    """Return an AC with three mode switches, a display, and an unrelated control."""
     mock_aircon1_api.get_supported_controls.return_value = {
         Mock(value="turboMode"),
         Mock(value="ecoMode"),
         Mock(value="quietMode"),
         Mock(value="display"),
+        Mock(value="horizontalSwing"),
     }
+    mock_aircon1_api.get_display_on.return_value = False
     mock_aircon1_api.get_turbo_mode.return_value = True
     mock_aircon1_api.get_eco_mode.return_value = False
     mock_aircon1_api.get_quiet_mode.return_value = None
@@ -58,6 +61,7 @@ async def test_model_support(
     mock_aircon1_api.get_supported_controls.return_value = {Mock(value="ecoMode")}
     mock_aircon1_api.get_eco_mode.return_value = None
     mock_aircon1_api.get_turbo_mode.return_value = False
+    mock_aircon2_api.get_display_on.return_value = True
     mock_aircon2_api.get_eco_mode.return_value = True
     await init_integration(hass)
 
@@ -79,13 +83,18 @@ async def test_no_capability_api(
 
 @pytest.mark.parametrize(
     ("entity_id", "setter"),
-    [(TURBO, "set_turbo_mode"), (ECO, "set_eco_mode"), (QUIET, "set_quiet_mode")],
+    [
+        (DISPLAY, "set_display_on"),
+        (TURBO, "set_turbo_mode"),
+        (ECO, "set_eco_mode"),
+        (QUIET, "set_quiet_mode"),
+    ],
 )
 @pytest.mark.parametrize(
     ("service", "enabled"),
     [(SwitchService.TURN_ON, True), (SwitchService.TURN_OFF, False)],
 )
-async def test_set_mode(
+async def test_set_switch(
     hass: HomeAssistant,
     aircon: MagicMock,
     entity_id: str,
@@ -111,23 +120,30 @@ async def test_push_updates(hass: HomeAssistant, aircon: MagicMock) -> None:
     """Follow changes reported by the appliance, including missed readings."""
     await init_integration(hass)
 
+    aircon.get_display_on.return_value = True
     aircon.get_eco_mode.return_value = True
     aircon.get_turbo_mode.return_value = False
     await trigger_attr_callback(hass, aircon)
+    assert hass.states.is_state(DISPLAY, STATE_ON)
     assert hass.states.is_state(ECO, STATE_ON)
     assert hass.states.is_state(TURBO, STATE_OFF)
 
+    aircon.get_display_on.return_value = None
     aircon.get_eco_mode.return_value = None
     await trigger_attr_callback(hass, aircon)
+    assert hass.states.is_state(DISPLAY, STATE_UNKNOWN)
     assert hass.states.is_state(ECO, STATE_UNKNOWN)
 
     aircon.get_online.return_value = False
     await trigger_attr_callback(hass, aircon)
+    assert hass.states.is_state(DISPLAY, STATE_UNAVAILABLE)
     assert hass.states.is_state(ECO, STATE_UNAVAILABLE)
 
     aircon.get_online.return_value = True
+    aircon.get_display_on.return_value = False
     aircon.get_eco_mode.return_value = False
     await trigger_attr_callback(hass, aircon)
+    assert hass.states.is_state(DISPLAY, STATE_OFF)
     assert hass.states.is_state(ECO, STATE_OFF)
 
 
