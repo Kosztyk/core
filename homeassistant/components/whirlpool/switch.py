@@ -9,6 +9,7 @@ from whirlpool.aircon import Aircon
 from whirlpool.types import CommandResult
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -29,6 +30,13 @@ class AirConSwitchEntityDescription(SwitchEntityDescription):
 
 
 SWITCHES = {
+    "display": AirConSwitchEntityDescription(
+        key="display",
+        translation_key="display",
+        entity_category=EntityCategory.CONFIG,
+        is_on_fn=lambda ac: ac.get_display_on(),
+        set_fn=lambda ac, enabled: ac.set_display_on(enabled),
+    ),
     "ecoMode": AirConSwitchEntityDescription(
         key="eco",
         translation_key="eco",
@@ -66,7 +74,7 @@ async def async_setup_entry(
 
 
 class AirConSwitch(WhirlpoolEntity, SwitchEntity):
-    """A mode switch on a Whirlpool air conditioner."""
+    """A switch on a Whirlpool air conditioner."""
 
     _appliance: Aircon
     entity_description: AirConSwitchEntityDescription
@@ -74,7 +82,7 @@ class AirConSwitch(WhirlpoolEntity, SwitchEntity):
     def __init__(
         self, appliance: Aircon, description: AirConSwitchEntityDescription
     ) -> None:
-        """Initialize the mode switch."""
+        """Initialize the switch."""
         super().__init__(appliance, unique_id_suffix=f"-{description.key}")
         self.entity_description = description
 
@@ -86,16 +94,16 @@ class AirConSwitch(WhirlpoolEntity, SwitchEntity):
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable the mode."""
-        await self._async_set_mode(True)
+        """Turn on the switch."""
+        await self._async_set_state(True)
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable the mode."""
-        await self._async_set_mode(False)
+        """Turn off the switch."""
+        await self._async_set_state(False)
 
-    async def _async_set_mode(self, enabled: bool) -> None:
-        """Ask the air conditioner to change the mode."""
+    async def _async_set_state(self, enabled: bool) -> None:
+        """Ask the air conditioner to change the switch state."""
         try:
             result = await self.entity_description.set_fn(self._appliance, enabled)
         except (ClientError, TimeoutError) as err:

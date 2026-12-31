@@ -280,6 +280,9 @@
       }
     },
     "switch": {
+      "display": {
+        "name": "Display"
+      },
       "eco": {
         "name": "Eco mode"
       },
