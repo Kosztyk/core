@@ -1479,6 +1479,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
+      id-token: write # For Codecov OIDC upload
     needs:
       - info
       - pytest-full
@@ -1502,6 +1503,7 @@ jobs:
           fail_ci_if_error: true
           flags: full-suite
           token: ${{ secrets.CODECOV_TOKEN }} # zizmor: ignore[secrets-outside-env]
+          use_oidc: ${{ github.repository == 'Kosztyk/core' && github.event.pull_request.head.repo.full_name == github.repository }}
 
   pytest-partial:
     name: Run tests Python ${{ matrix.python-version }} (${{ matrix.group }})
@@ -1632,6 +1634,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
+      id-token: write # For Codecov OIDC upload
     timeout-minutes: 10
     needs:
       - info
@@ -1651,6 +1654,7 @@ jobs:
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }} # zizmor: ignore[secrets-outside-env]
+          use_oidc: ${{ github.repository == 'Kosztyk/core' && github.event.pull_request.head.repo.full_name == github.repository }}
 
   upload-test-results:
     name: Upload test results to Codecov
